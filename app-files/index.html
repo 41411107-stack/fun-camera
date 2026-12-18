@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Project Title</title>
+<meta charset="utf-8">
+<meta name="viewport" content="target-densitydpi=device-dpi, width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui" />
+<style> @-ms-viewport { width: device-width; } </style>
+<link rel="stylesheet" href="vendor/reset.min.css">
+<link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  var originalGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, options) {
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+      options = Object.assign({}, options, { preserveDrawingBuffer: true });
+    }
+    return originalGetContext.call(this, type, options);
+  };
+
+  var originalCreateElement = document.createElement.bind(document);
+  document.createElement = function (tagName, options) {
+    var element = originalCreateElement(tagName, options);
+    if (String(tagName).toLowerCase() === 'img') {
+      element.crossOrigin = 'anonymous';
+    }
+    return element;
+  };
+})();
+</script>
+</head>
+<body class="multiple-scenes ">
+
+<button type="button" id="settingsGear" aria-label="開啟 API 設定">⚙</button>
+<button type="button" id="guideButton" aria-label="開啟冒險指南">？</button>
+<div id="apiModePanel" aria-label="API 模式設定">
+  <button type="button" id="apiPanelToggle" class="panelToggle" aria-label="收合 API 設定">‹</button>
+  <label for="apiKeyInput">API Key</label>
+  <input id="apiKeyInput" type="password" autocomplete="off" placeholder="未輸入則使用 Demo">
+  <label id="demoModeLabel"><input type="checkbox" id="demoModeToggle" checked> Demo 體驗模式</label>
+</div>
+
+<main id="welcomePage" class="gamePage active" aria-label="奇幻打卡之旅首頁">
+  <div class="welcomeGlow glowOne"></div>
+  <div class="welcomeGlow glowTwo"></div>
+  <div class="welcomeContent">
+    <div class="gameKicker">FANTASY TRAVEL</div>
+    <h1>奇幻打卡之旅</h1>
+    <p>踏入奇幻景點，留下專屬你的冒險回憶</p>
+    <button type="button" id="startAdventure" class="adventureButton">開始冒險</button>
+    <div class="homeSecondaryActions">
+      <button type="button" id="openHistory" class="adventureButton smallAdventure">歷史冒險</button>
+      <button type="button" id="openComicWorkshop" class="adventureButton smallAdventure">自訂劇情模式</button>
+    </div>
+  </div>
+</main>
+
+<main id="sceneSelectPage" class="gamePage" aria-label="選取場景頁">
+  <button type="button" id="sceneBackHome" class="gameBackButton">← 歡迎頁</button>
+  <div class="sceneSelectHeader">
+    <div class="gameKicker">CHOOSE YOUR DESTINATION</div>
+    <h2>選擇冒險場景</h2>
+  </div>
+  <div class="sceneCardGrid">
+    <button type="button" class="sceneCard" data-group="yuhe">
+      <span class="sceneCardIcon">🏭</span>
+      <strong>裕賀牛觀光工廠</strong>
+      <small>打卡點一 ～ 三</small>
+    </button>
+    <button type="button" class="sceneCard" data-group="carbon">
+      <span class="sceneCardIcon">❄️</span>
+      <strong>冷研碳索館</strong>
+      <small>打卡點一 ～ 二</small>
+    </button>
+    <button type="button" class="sceneCard" data-group="random">
+      <span class="sceneCardIcon">🎲</span>
+      <strong>隨機打卡點</strong>
+      <small>隨機探索第六 ～ 八場景</small>
+    </button>
+  </div>
+</main>
+
+<div id="experiencePage">
+<div id="pano"></div>
+
+<div id="sceneList">
+  <ul class="scenes">
+    
+      <a href="javascript:void(0)" class="scene" data-id="0-_">
+        <li class="text">裕賀牛觀光工廠_打卡點一</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="1-_">
+        <li class="text">裕賀牛觀光工廠_打卡點二</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="2-_">
+        <li class="text">裕賀牛觀光工廠_打卡點三</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="3-_">
+        <li class="text">冷研碳索館_打卡點一</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="4-_">
+        <li class="text">冷研碳索館_打卡點二</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="5-101">
+        <li class="text">隨機打卡點一(101)</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="6-">
+        <li class="text">隨機打卡點二(東京淺草寺「寶藏門」)</li>
+      </a>
+    
+      <a href="javascript:void(0)" class="scene" data-id="7--">
+        <li class="text">隨機打卡點三(新加坡 濱海灣花園)</li>
+      </a>
+    
+  </ul>
+</div>
+
+<div id="titleBar">
+  <h1 class="sceneName"></h1>
+</div>
+
+<a href="javascript:void(0)" id="autorotateToggle">
+  <img class="icon off" src="img/play.png">
+  <img class="icon on" src="img/pause.png">
+</a>
+
+<a href="javascript:void(0)" id="fullscreenToggle">
+  <img class="icon off" src="img/fullscreen.png">
+  <img class="icon on" src="img/windowed.png">
+</a>
+
+<a href="javascript:void(0)" id="sceneListToggle">
+  <img class="icon off" src="img/expand.png">
+  <img class="icon on" src="img/collapse.png">
+</a>
+
+<a href="javascript:void(0)" id="viewUp" class="viewControlButton viewControlButton-1">
+  <img class="icon" src="img/up.png">
+</a>
+<a href="javascript:void(0)" id="viewDown" class="viewControlButton viewControlButton-2">
+  <img class="icon" src="img/down.png">
+</a>
+<a href="javascript:void(0)" id="viewLeft" class="viewControlButton viewControlButton-3">
+  <img class="icon" src="img/left.png">
+</a>
+<a href="javascript:void(0)" id="viewRight" class="viewControlButton viewControlButton-4">
+  <img class="icon" src="img/right.png">
+</a>
+<a href="javascript:void(0)" id="viewIn" class="viewControlButton viewControlButton-5">
+  <img class="icon" src="img/plus.png">
+</a>
+<a href="javascript:void(0)" id="viewOut" class="viewControlButton viewControlButton-6">
+  <img class="icon" src="img/minus.png">
+</a>
+
+<button id="openCameraButton" type="button">開啟相機取景框</button>
+
+<div id="cameraOverlay" aria-hidden="true">
+  <div id="cameraStage">
+    <div id="cameraToolbar">
+      <button type="button" id="modeFull">全景</button>
+      <button type="button" id="modeHalf" class="active">打卡欄</button>
+      <button type="button" id="openPropsDrawer">攝影道具 ▸</button>
+      <button type="button" id="closeCameraMain">關閉相機</button>
+    </div>
+    <aside id="propsDrawer" aria-hidden="true">
+      <div id="propsDragHandle">攝影道具調整</div>
+      <button type="button" id="closePropsDrawer" aria-label="收合攝影道具">收合 ×</button>
+      <div class="propsRow">
+        <label id="uploadLabel" for="personUpload">上傳去背人物</label>
+        <input type="file" id="personUpload" accept="image/*">
+        <span id="removalStatus"></span>
+      </div>
+      <label class="sizeControl">人物大小 <input type="range" id="personSize" min="0.075" max="2.5" step="0.05" value="0.25"></label>
+      <div class="mascotTools">
+        <strong>3D 吉祥物</strong>
+        <button type="button" class="mascotAdd" data-model="香菸軍">香菸軍</button>
+        <button type="button" class="mascotAdd" data-model="海綿寶寶">海綿寶寶</button>
+        <button type="button" class="mascotAdd" data-model="班森.blender">班森</button>
+        <button type="button" id="mascotCopy">複製選取吉祥物</button>
+        <button type="button" id="mascotClear">清空吉祥物</button>
+      </div>
+      <label class="sizeControl">吉祥物大小 <input type="range" id="mascotSize" min="0.075" max="2.5" step="0.05" value="0.25"></label>
+    </aside>
+    <canvas id="foregroundCanvas"></canvas>
+    <canvas id="mascotCanvas"></canvas>
+    <img id="personImage" alt="去背人物">
+    <button type="button" id="shutterButton" aria-label="拍照">●</button>
+  </div>
+  <button type="button" id="closeCameraButton">關閉</button>
+</div>
+
+<aside id="photoAlbum">
+  <button type="button" id="photoAlbumToggle" class="panelToggle" aria-label="收合相簿">›</button>
+  <h2>我的打卡相簿</h2>
+  <div id="photoGrid"></div>
+</aside>
+<div id="photoPreview" aria-hidden="true">
+  <button type="button" id="closePreview" aria-label="關閉預覽">×</button>
+  <img id="previewImage" alt="照片大圖預覽">
+  <div id="previewActions">
+    <button type="button" id="downloadPhoto">下載照片</button>
+    <button type="button" id="deletePhoto">刪除</button>
+  </div>
+</div>
+<canvas id="compositeCanvas" width="1280" height="720"></canvas>
+</div>
+
+<nav id="quickSceneBar" aria-label="快速切換場景">
+  <button type="button" id="backToScenes">返回選景</button>
+  <div id="quickSceneButtons"></div>
+  <button type="button" id="randomAgain">重新隨機抽取</button>
+</nav>
+
+<main id="historyGallery" class="fullScreenPage" aria-label="冒險相簿館">
+  <button type="button" class="pageBackButton" data-close-page="historyGallery">← 返回首頁</button>
+  <div class="pageHeader">
+    <div class="gameKicker">ADVENTURE ARCHIVE</div>
+    <h2>冒險相簿館</h2>
+  </div>
+  <div id="historyGrid" class="historyGrid"></div>
+</main>
+
+<main id="comicWorkshop" class="fullScreenPage" aria-label="奇幻漫畫工坊">
+  <button type="button" class="pageBackButton" data-close-page="comicWorkshop">← 返回首頁</button>
+  <div class="workshopHeader">
+    <div>
+      <div class="gameKicker">COMIC WORKSHOP</div>
+      <h2>奇幻漫畫工坊</h2>
+    </div>
+    <div class="workshopTabs">
+      <button type="button" class="workshopTab active" data-tab="free">自由手排漫畫</button>
+      <button type="button" class="workshopTab" data-tab="ai">AI 奇幻編劇</button>
+    </div>
+  </div>
+  <section id="freeComicMode" class="comicMode active">
+    <aside class="comicLibrary">
+      <h3>打卡素材庫</h3>
+      <div id="comicLibraryGrid"></div>
+    </aside>
+    <section class="comicCanvasArea">
+      <div class="comicActions">
+        <button type="button" id="exportComic">匯出並存入相簿</button>
+        <button type="button" id="saveComicHistory">一鍵儲存進歷史冒險</button>
+        <button type="button" id="clearComicImages">一鍵清空當前四格漫畫圖</button>
+        <button type="button" id="resetComicBubbles">聊天框初始化</button>
+      </div>
+      <div id="comicPage" class="comicPage" aria-label="四格漫畫版型"></div>
+    </section>
+  </section>
+  <section id="aiComicMode" class="comicMode">
+    <div id="aiLock" class="aiLock">
+      <strong>AI 編劇模式已鎖定</strong>
+      <p>請在右上角設定填入 API Key，或選擇下方 Demo 範例。</p>
+      <button type="button" id="aiDemoButton">使用 Demo 範例體驗</button>
+    </div>
+    <div class="aiControls">
+      <label>選擇打卡照片（3～4張）<select id="aiPhotoSelection" multiple size="4"></select></label>
+      <label>主題關鍵字 <input type="text" id="aiTheme" placeholder="例如：勇者尋寶、下雨冒險"></label>
+      <button type="button" id="generateComicAI">生成四格對白</button>
+    </div>
+  </section>
+</main>
+
+<div id="historyLightbox" aria-hidden="true">
+  <button type="button" id="closeHistoryLightbox" aria-label="關閉圖片預覽">×</button>
+  <img id="historyLightboxImage" alt="歷史冒險圖片放大預覽">
+  <button type="button" id="deleteHistoryLightboxPhoto" class="historyLightboxDelete">刪除照片</button>
+</div>
+
+<div id="customDialog" aria-hidden="true">
+  <div class="customDialogCard" role="dialog" aria-modal="true" aria-labelledby="customDialogMessage">
+    <div class="customDialogIcon">✦</div>
+    <p id="customDialogMessage"></p>
+    <div class="customDialogActions">
+      <button type="button" id="customDialogCancel">取消</button>
+      <button type="button" id="customDialogConfirm">確定</button>
+    </div>
+  </div>
+</div>
+
+<div id="guideModal" aria-hidden="true">
+  <article class="guideBook">
+    <button type="button" id="closeGuide" aria-label="關閉指南">×</button>
+    <div class="guideLeft">
+      <div class="gameKicker">ADVENTURE GUIDE</div>
+      <h2 id="guideTitle">選景與 360 漫遊</h2>
+      <p id="guideText">點擊開始冒險挑選想去的景點，拖曳畫面即可 360 度環顧四周，尋找最棒的打卡角度。</p>
+    </div>
+    <div class="guideRight">
+      <div id="guideBadge" class="guideBadge">1</div>
+      <small id="guidePageCount">第 1 / 3 頁</small>
+    </div>
+    <div class="guideControls">
+      <button type="button" id="guidePrev">← 上一頁</button>
+      <button type="button" id="guideNext">下一頁 →</button>
+    </div>
+  </article>
+</div>
+
+<script src="vendor/screenfull.min.js" ></script>
+<script src="vendor/bowser.min.js" ></script>
+<script src="vendor/marzipano.js" ></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js"></script>
+
+<script src="data.js"></script>
+<script src="index.js"></script>
+
+</body>
+</html>
