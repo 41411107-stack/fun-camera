@@ -3,7 +3,8 @@
 <head>
 <title>Project Title</title>
 <meta charset="utf-8">
-<meta name="viewport" content="target-densitydpi=device-dpi, width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui" />
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui" />
 <style> @-ms-viewport { width: device-width; } </style>
 <link rel="stylesheet" href="vendor/reset.min.css">
 <link rel="stylesheet" href="style.css">
@@ -32,11 +33,25 @@
 
 <button type="button" id="settingsGear" aria-label="開啟 API 設定">⚙</button>
 <button type="button" id="guideButton" aria-label="開啟冒險指南">？</button>
-<div id="apiModePanel" aria-label="API 模式設定">
-  <button type="button" id="apiPanelToggle" class="panelToggle" aria-label="收合 API 設定">‹</button>
-  <label for="apiKeyInput">API Key</label>
-  <input id="apiKeyInput" type="password" autocomplete="off" placeholder="未輸入則使用 Demo">
-  <label id="demoModeLabel"><input type="checkbox" id="demoModeToggle" checked> Demo 體驗模式</label>
+<div id="apiModePanel" role="dialog" aria-label="API 模式設定" aria-hidden="true">
+  <div class="apiSettingsHeader">
+    <button type="button" id="apiPanelToggle" class="panelToggle" aria-label="收合 API 設定">‹</button>
+    <strong>API 設定</strong>
+    <button type="button" id="closeApiSettings" aria-label="關閉 API 設定">×</button>
+  </div>
+  <div class="apiSettingsFields">
+    <label for="apiKeyInput">API Key</label>
+    <div class="apiKeyInputRow">
+      <input id="apiKeyInput" type="password" autocomplete="new-password" spellcheck="false" placeholder="貼上 API Key">
+      <button type="button" id="toggleApiKeyVisibility" aria-label="顯示 API Key" aria-pressed="false">👁️</button>
+    </div>
+    <div class="apiKeyActions">
+      <button type="button" id="saveApiSettings">儲存設定</button>
+      <button type="button" id="clearApiKey">🗑️ 清除 Key</button>
+      <button type="button" id="cancelApiSettings">取消</button>
+    </div>
+    <p id="apiKeyStatus" role="status" aria-live="polite"></p>
+  </div>
 </div>
 
 <main id="welcomePage" class="gamePage active" aria-label="奇幻打卡之旅首頁">
@@ -168,30 +183,75 @@
       <button type="button" id="openPropsDrawer">攝影道具 ▸</button>
       <button type="button" id="closeCameraMain">關閉相機</button>
     </div>
-    <aside id="propsDrawer" aria-hidden="true">
-      <div id="propsDragHandle">攝影道具調整</div>
+    <canvas id="foregroundCanvas"></canvas>
+    <canvas id="mascotCanvas"></canvas>
+    <img id="personImage" alt="" aria-hidden="true">
+    <button type="button" id="objectRotateHandle" aria-label="拖曳旋轉選取物件" hidden>↻</button>
+    <button type="button" id="shutterButton" aria-label="拍照">●</button>
+  </div>
+  <aside id="propsDrawer" aria-hidden="true">
+    <div class="propsDrawerHeader">
+      <div id="propsDragHandle">🪄 攝影道具</div>
       <button type="button" id="closePropsDrawer" aria-label="收合攝影道具">收合 ×</button>
-      <div class="propsRow">
-        <label id="uploadLabel" for="personUpload">上傳去背人物</label>
-        <input type="file" id="personUpload" accept="image/*">
-        <span id="removalStatus"></span>
+    </div>
+    <section class="propsCard propsPersonCard" aria-labelledby="personPropsTitle">
+      <h3 id="personPropsTitle" class="propsSectionTitle">👤 去背人物調整</h3>
+      <div class="propsUploadRow">
+        <label id="uploadLabel" for="personUpload">⬆ 上傳去背人物</label>
+        <input type="file" id="personUpload" accept="image/*" multiple>
+        <span id="removalStatus" role="status" aria-live="polite"></span>
       </div>
-      <label class="sizeControl">人物大小 <input type="range" id="personSize" min="0.075" max="2.5" step="0.05" value="0.25"></label>
-      <div class="mascotTools">
-        <strong>3D 吉祥物</strong>
+      <label class="sizeControl">
+        <span class="sizeLabel">大小</span>
+        <input type="range" id="personSize" min="0.05" max="2.5" step="0.05" value="0.25" disabled>
+        <output id="personSizeValue" for="personSize">0.25×</output>
+      </label>
+      <div id="personRotationSlot"></div>
+      <div class="personActionButtons">
+        <button type="button" id="personCopy" disabled>📋 複製人物</button>
+        <button type="button" id="personRemove" disabled>🗑️ 清空人物</button>
+      </div>
+    </section>
+    <section class="propsCard mascotTools" aria-labelledby="mascotPropsTitle">
+      <h3 id="mascotPropsTitle" class="propsSectionTitle">🧸 3D 吉祥物道具</h3>
+      <div class="mascotCharacterButtons">
         <button type="button" class="mascotAdd" data-model="香菸軍">香菸軍</button>
         <button type="button" class="mascotAdd" data-model="海綿寶寶">海綿寶寶</button>
         <button type="button" class="mascotAdd" data-model="班森.blender">班森</button>
-        <button type="button" id="mascotCopy">複製選取吉祥物</button>
-        <button type="button" id="mascotClear">清空吉祥物</button>
       </div>
-      <label class="sizeControl">吉祥物大小 <input type="range" id="mascotSize" min="0.075" max="2.5" step="0.05" value="0.25"></label>
-    </aside>
-    <canvas id="foregroundCanvas"></canvas>
-    <canvas id="mascotCanvas"></canvas>
-    <img id="personImage" alt="去背人物">
-    <button type="button" id="shutterButton" aria-label="拍照">●</button>
-  </div>
+      <div id="mascotRotationSlot"></div>
+      <label class="sizeControl">
+        <span class="sizeLabel">大小</span>
+        <input type="range" id="mascotSize" min="0.05" max="2.5" step="0.05" value="0.25" disabled>
+        <output id="mascotSizeValue" for="mascotSize">0.25×</output>
+      </label>
+      <div class="mascotActionButtons">
+        <button type="button" id="mascotCopy">📋 複製模型</button>
+        <button type="button" id="mascotClear">🗑️ 清空模型</button>
+      </div>
+    </section>
+    <section id="objectRotationControls" class="objectRotationControls" hidden aria-label="選取物件旋轉控制">
+      <div class="rotationHeading">
+        <strong id="objectRotationTitle">物件旋轉角度</strong>
+        <button type="button" id="resetObjectRotation">↺ 重置</button>
+      </div>
+      <label id="personRotationRow" class="sizeControl" hidden>
+        <span class="sizeLabel">旋轉</span>
+        <input type="range" id="personRotation" min="0" max="360" step="1" value="0" disabled>
+        <output id="personRotationValue">0°</output>
+      </label>
+      <label id="mascotYRotationRow" class="sizeControl" hidden>
+        <span class="sizeLabel">水平</span>
+        <input type="range" id="mascotRotationY" min="0" max="360" step="1" value="0" disabled>
+        <output id="mascotRotationYValue">0°</output>
+      </label>
+      <label id="mascotZRotationRow" class="sizeControl" hidden>
+        <span class="sizeLabel">傾斜</span>
+        <input type="range" id="mascotRotationZ" min="0" max="360" step="1" value="0" disabled>
+        <output id="mascotRotationZValue">0°</output>
+      </label>
+    </section>
+  </aside>
   <button type="button" id="closeCameraButton">關閉</button>
 </div>
 
@@ -244,25 +304,121 @@
       <div id="comicLibraryGrid"></div>
     </aside>
     <section class="comicCanvasArea">
-      <div class="comicActions">
-        <button type="button" id="exportComic">匯出並存入相簿</button>
-        <button type="button" id="saveComicHistory">一鍵儲存進歷史冒險</button>
-        <button type="button" id="clearComicImages">一鍵清空當前四格漫畫圖</button>
-        <button type="button" id="resetComicBubbles">聊天框初始化</button>
-      </div>
       <div id="comicPage" class="comicPage" aria-label="四格漫畫版型"></div>
+      <template id="comicBubbleTemplate">
+        <div class="comic-bubble" data-tail-angle="none">
+          <div class="bubble-text" contenteditable="true" role="textbox" aria-label="漫畫對話框內容">在這裡輸入台詞</div>
+          <svg class="bubble-tail-svg" aria-hidden="true" focusable="false">
+            <path></path>
+          </svg>
+          <span class="resize-handle" aria-hidden="true"></span>
+        </div>
+      </template>
     </section>
+    <aside class="comic-right-controls" aria-label="漫畫控制面板">
+      <section class="comic-control-group">
+        <h3>漫畫調整</h3>
+        <div class="tail-selector">
+          <button type="button" id="cycleComicBubbleTail" aria-haspopup="true" aria-controls="comicTailPopover" aria-expanded="false">💬 尖角：無</button>
+          <div id="comicTailPopover" class="tail-dial-popover" role="group" aria-label="360 度尖角旋轉控制盤">
+            <div id="comicTailDial" class="dial-ring">
+              <div id="comicTailDialKnob" class="dial-knob" role="slider" tabindex="0" aria-label="尖角角度" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-valuetext="0 度"></div>
+              <button type="button" id="comicTailNoneButton" class="dial-center-button" aria-pressed="true">無</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="resetComicBubbles">🔄 重置對話框</button>
+        <button type="button" id="clearComicImages">🗑️ 清空漫畫</button>
+      </section>
+      <section class="comic-control-group comic-save-group">
+        <h3>完成存檔</h3>
+        <button type="button" id="exportComic">💾 存入本機</button>
+        <button type="button" id="saveComicHistory">🏛️ 存入歷史冒險</button>
+      </section>
+    </aside>
   </section>
-  <section id="aiComicMode" class="comicMode">
-    <div id="aiLock" class="aiLock">
-      <strong>AI 編劇模式已鎖定</strong>
-      <p>請在右上角設定填入 API Key，或選擇下方 Demo 範例。</p>
-      <button type="button" id="aiDemoButton">使用 Demo 範例體驗</button>
-    </div>
-    <div class="aiControls">
-      <label>選擇打卡照片（3～4張）<select id="aiPhotoSelection" multiple size="4"></select></label>
-      <label>主題關鍵字 <input type="text" id="aiTheme" placeholder="例如：勇者尋寶、下雨冒險"></label>
-      <button type="button" id="generateComicAI">生成四格對白</button>
+  <section id="aiComicMode" class="comicMode" aria-label="AI 奇幻編劇工作台">
+    <div class="aiWorkspace">
+      <section class="aiWorkbench">
+        <div id="aiLock" class="aiStatusBanner">
+          <div class="aiStatusCopy">
+            <strong id="aiAccessTitle">AI 編劇需要 API Key</strong>
+            <p id="aiAccessMessage">設定自己的 Gemini、Vertex AI 或 OpenAI API Key，即可開始編劇。</p>
+          </div>
+          <div class="aiStatusActions">
+            <button type="button" id="aiOpenApiSettings">⚙ 設定 API Key</button>
+            <a id="getApiKeyLink" href="javascript:void(0)" onclick="window.open(['https:/', 'aistudio' + '.google.com', 'api-keys'].join('/'), '_blank', 'noopener,noreferrer')">🔑 取得免費 API Key</a>
+          </div>
+        </div>
+
+        <section class="aiPhotoSection" aria-labelledby="aiPhotoHeading">
+          <div class="aiSectionHeading">
+            <div>
+              <span class="aiEyebrow">01 / MEMORIES</span>
+              <h3 id="aiPhotoHeading">挑選冒險照片</h3>
+            </div>
+            <span id="aiSelectionStatus" class="aiSelectionStatus" aria-live="polite">已選 0 / 4 張（至少 3 張）</span>
+          </div>
+          <div id="aiPhotoWall" class="aiPhotoWall" role="group" aria-label="打卡照片，可選 3 到 4 張"></div>
+        </section>
+
+        <section class="aiThemeSection" aria-labelledby="aiThemeHeading">
+          <div class="aiSectionHeading">
+            <div>
+              <span class="aiEyebrow">02 / STORY IDEA</span>
+              <h3 id="aiThemeHeading">這趟冒險的調性</h3>
+            </div>
+          </div>
+          <div class="aiStyleTags" aria-label="快速主題">
+            <button type="button" data-ai-theme="熱血冒險">#熱血冒險</button>
+            <button type="button" data-ai-theme="爆笑日常">#爆笑日常</button>
+            <button type="button" data-ai-theme="懸疑推理">#懸疑推理</button>
+            <button type="button" data-ai-theme="美食巡禮">#美食巡禮</button>
+          </div>
+          <label class="aiThemeLabel" for="aiTheme">主題關鍵字</label>
+          <input type="text" id="aiTheme" placeholder="例如：勇者尋寶、下雨冒險">
+        </section>
+
+        <p class="aiInfoBadge" role="note">💡 編劇聲明：照片你出，台詞我來想，可別指望我幫你重畫一張。</p>
+        <button type="button" id="generateComicAI" class="aiGenerateButton">
+          <span class="aiGenerateIcon" aria-hidden="true">✨</span>
+          <span>開始 AI 奇幻編劇</span>
+        </button>
+        <p id="aiGenerationStatus" class="aiGenerationStatus" role="status" aria-live="polite"></p>
+        <button type="button" id="aiOpenManual" class="aiOpenManual" hidden>打開手排漫畫微調成品 →</button>
+      </section>
+
+      <aside class="aiGuidePanel" aria-label="奇幻嚮導班森">
+        <div class="aiGuideHeading">
+          <span class="aiEyebrow">YOUR STORY GUIDE</span>
+          <h3>班森 <span>奇幻編劇嚮導</span></h3>
+        </div>
+        <div class="aiGuideStage">
+          <div id="aiGuideFallback" aria-hidden="true">🧙‍♂️</div>
+          <canvas id="aiGuideCanvas" aria-label="可拖曳旋轉班森 3D 模型"></canvas>
+          <div class="aiGuideGlow" aria-hidden="true"></div>
+          <p id="aiGuideLoadStatus" class="aiGuideLoadStatus">正在召喚班森…</p>
+        </div>
+        <div class="aiBensonDialogue">
+          <div class="aiDialogueHeader">
+            <span class="aiDialogueLabel">班森說</span>
+            <button type="button" id="bensonVoiceToggle" aria-label="關閉班森語音" aria-pressed="true">🔊</button>
+          </div>
+          <p id="bensonCaption" aria-live="polite"></p>
+        </div>
+        <form id="bensonChatForm" class="bensonChatComposer" aria-label="和班森聊天">
+          <label class="visuallyHidden" for="bensonChatInput">和班森聊聊你的故事靈感</label>
+          <input
+            type="text"
+            id="bensonChatInput"
+            maxlength="500"
+            autocomplete="off"
+            placeholder="和班森聊聊你的故事靈感..."
+          >
+          <button type="submit" id="bensonChatSend">傳送</button>
+          <p id="bensonChatStatus" role="status" aria-live="polite">使用已儲存的 API Key 與班森對話。</p>
+        </form>
+      </aside>
     </div>
   </section>
 </main>
@@ -290,11 +446,11 @@
     <div class="guideLeft">
       <div class="gameKicker">ADVENTURE GUIDE</div>
       <h2 id="guideTitle">選景與 360 漫遊</h2>
-      <p id="guideText">點擊開始冒險挑選想去的景點，拖曳畫面即可 360 度環顧四周，尋找最棒的打卡角度。</p>
+      <div id="guideText">點擊開始冒險挑選想去的景點，拖曳畫面即可 360 度環顧四周，尋找最棒的打卡角度。</div>
     </div>
     <div class="guideRight">
       <div id="guideBadge" class="guideBadge">1</div>
-      <small id="guidePageCount">第 1 / 3 頁</small>
+      <small id="guidePageCount">第 1 / 5 頁</small>
     </div>
     <div class="guideControls">
       <button type="button" id="guidePrev">← 上一頁</button>
