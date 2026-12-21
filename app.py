@@ -2,7 +2,9 @@ import base64
 import binascii
 import json
 import os
+import shutil
 import sqlite3
+import time
 import webbrowser
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +15,34 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app-files")
 DB_PATH = os.path.join(ROOT, "database.db")
 UPLOAD_DIR = os.path.join(ROOT, "uploads")
+
+
+def move_to_trash(filepath):
+    normalized_path = str(filepath).replace("\\", "/")
+    if normalized_path.startswith("/uploads/"):
+        src_path = os.path.join(UPLOAD_DIR, os.path.basename(normalized_path))
+    elif os.path.isabs(filepath):
+        src_path = filepath
+    else:
+        src_path = os.path.join(ROOT, filepath)
+
+    if not os.path.exists(src_path):
+        return
+
+    trash_dir = os.path.join(UPLOAD_DIR, "_已刪除待清理")
+    os.makedirs(trash_dir, exist_ok=True)
+    filename = os.path.basename(src_path)
+    dst_path = os.path.join(trash_dir, filename)
+    if os.path.exists(dst_path):
+        timestamp = str(int(time.time()))
+        dst_path = os.path.join(trash_dir, "%s_%s" % (timestamp, filename))
+        suffix = 1
+        while os.path.exists(dst_path):
+            dst_path = os.path.join(
+                trash_dir, "%s_%s_%s" % (timestamp, suffix, filename)
+            )
+            suffix += 1
+    shutil.move(src_path, dst_path)
 
 
 def init_database():
@@ -136,8 +166,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                     image.write(image_bytes)
                 with sqlite3.connect(DB_PATH, timeout=10) as conn:
                     cursor = conn.execute(
-                        "INSERT INTO comic_exports(image_path, title) VALUES (?, ?)",
-                        ("/uploads/" + filename, str(payload.get("title", "奇幻漫畫")))
+                        "INSERT INTO comic_exports(image_path, title, created_at) "
+                        "VALUES (?, ?, ?)",
+                        ("/uploads/" + filename, str(payload.get("title", "奇幻漫畫")),
+                         datetime.now().isoformat(timespec="seconds"))
                     )
                     export_id = cursor.lastrowid
                     conn.commit()
@@ -210,16 +242,18 @@ class AppHandler(SimpleHTTPRequestHandler):
                 with sqlite3.connect(DB_PATH, timeout=10) as conn:
                     conn.execute("PRAGMA foreign_keys = ON")
                     conn.execute(
-                        "INSERT OR IGNORE INTO scenes(scene_id, name, panorama_path) "
-                        "VALUES (?, ?, ?)",
+                        "INSERT OR IGNORE INTO scenes"
+                        "(scene_id, name, panorama_path, created_at) "
+                        "VALUES (?, ?, ?, ?)",
                         (scene_id, payload.get("scene_name", scene_id),
-                         payload.get("panorama_path", ""))
+                         payload.get("panorama_path", ""),
+                         datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
                     )
                     cursor = conn.execute(
                         "INSERT INTO photos(scene_id, image_path, capture_mode, created_at) "
                         "VALUES (?, ?, ?, ?)",
                         (scene_id, "/uploads/" + filename, capture_mode,
-                         datetime.now().isoformat(timespec="seconds"))
+                         datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
                     )
                     photo_id = cursor.lastrowid
             except Exception as exc:
@@ -249,11 +283,18 @@ class AppHandler(SimpleHTTPRequestHandler):
             photo_id = int(parsed.path[len(prefix):])
             with sqlite3.connect(DB_PATH, timeout=10) as conn:
                 conn.execute("PRAGMA foreign_keys = ON")
+                row = conn.execute(
+                    "SELECT image_path FROM photos WHERE photo_id = ?", (photo_id,)
+                ).fetchone()
+                if row is None:
+                    self.send_json(404, {"error": "Photo not found"})
+                    return
                 cursor = conn.execute("DELETE FROM photos WHERE photo_id = ?", (photo_id,))
                 if cursor.rowcount == 0:
                     self.send_json(404, {"error": "Photo not found"})
                     return
                 conn.commit()
+            move_to_trash(row[0])
             self.send_json(200, {"deleted": photo_id})
         except (TypeError, ValueError):
             self.send_json(400, {"error": "Invalid photo_id"})
