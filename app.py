@@ -274,6 +274,36 @@ class AppHandler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
+        comic_prefix = "/api/comic/exports/"
+        if parsed.path.startswith(comic_prefix):
+            try:
+                comic_export_id = int(parsed.path[len(comic_prefix):])
+                with sqlite3.connect(DB_PATH, timeout=10) as conn:
+                    row = conn.execute(
+                        "SELECT image_path FROM comic_exports "
+                        "WHERE comic_export_id = ?", (comic_export_id,)
+                    ).fetchone()
+                    if row is None:
+                        self.send_json(404, {"error": "Comic not found"})
+                        return
+                    cursor = conn.execute(
+                        "DELETE FROM comic_exports WHERE comic_export_id = ?",
+                        (comic_export_id,)
+                    )
+                    if cursor.rowcount == 0:
+                        self.send_json(404, {"error": "Comic not found"})
+                        return
+                    conn.commit()
+                move_to_trash(row[0])
+                self.send_json(200, {"deleted": comic_export_id})
+            except (TypeError, ValueError):
+                self.send_json(400, {"error": "Invalid comic_export_id"})
+            except Exception as exc:
+                self.send_json(500, {
+                    "error": "%s: %s" % (type(exc).__name__, exc)
+                })
+            return
+
         prefix = "/api/photos/"
         if not parsed.path.startswith(prefix):
             self.send_json(404, {"error": "Not found"})

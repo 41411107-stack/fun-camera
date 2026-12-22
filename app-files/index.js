@@ -2721,12 +2721,12 @@
         var response = await fetch('/api/photos/' + item.photo_id, { method: 'DELETE' });
         if (!response.ok) throw new Error('刪除照片失敗');
       } else {
-        var removed = [];
-        try {
-          removed = JSON.parse(localStorage.getItem('removedComicIds') || '[]');
-        } catch (error) {}
-        removed.push(String(item.photo_id));
-        localStorage.setItem('removedComicIds', JSON.stringify(removed));
+        var comicMatch = String(item.photo_id).match(/^comic-(\d+)$/);
+        if (!comicMatch) throw new Error('無效的漫畫紀錄');
+        var response = await fetch('/api/comic/exports/' + comicMatch[1], {
+          method: 'DELETE'
+        });
+        if (!response.ok) throw new Error('刪除漫畫失敗');
       }
       if (window.historyAdventureItems) {
         window.historyAdventureItems = window.historyAdventureItems.filter(function(entry) {
@@ -5164,14 +5164,44 @@
         ]],
         ['聊天框微調提醒', 'AI 生成後僅會自動配置初步的對話框位置，若需更精準避開人物或調整細節，還請使用「手排漫畫」功能進行人工微調，敬請見諒！']
       ]
+    },
+    {
+      title: 'AI 生成漫畫',
+      steps: [
+        '1. 完成排版後，點擊「💾 存入本機」下載圖檔（或直接螢幕截圖）。',
+        '2. 開啟 Google 首頁（登入帳號），在搜尋框直接貼上（Ctrl+V）圖片並切換至「AI 模式」。',
+        '3. 用白話輸入簡單風格指令送出（例如「生成日系漫畫」），即可免費一鍵生成漫畫！'
+      ]
     }
   ];
   function renderGuide() {
     var page = guidePages[guidePage];
     var guideText = document.querySelector('#guideText');
+    var guideLeft = document.querySelector('.guideLeft');
+    guideLeft.style.padding = '';
+    guideText.style.fontSize = '';
+    guideText.style.lineHeight = '';
+    guideText.style.paddingBottom = '';
     document.querySelector('#guideTitle').textContent = page.title;
     while (guideText.firstChild) guideText.removeChild(guideText.firstChild);
-    if (page.instructions) {
+    if (page.steps) {
+      var steps = document.createElement('ul');
+      guideText.style.paddingBottom = '0';
+      steps.style.gap = '6px';
+      if (window.innerWidth <= 700) {
+        guideLeft.style.padding =
+          window.innerHeight < 460 ? '12px 16px' : '16px';
+        guideText.style.fontSize = window.innerHeight < 460 ? '11px' : '12px';
+        guideText.style.lineHeight = '1.35';
+        steps.style.paddingLeft = '16px';
+      }
+      page.steps.forEach(function(step) {
+        var item = document.createElement('li');
+        item.textContent = step;
+        steps.appendChild(item);
+      });
+      guideText.appendChild(steps);
+    } else if (page.instructions) {
       var list = document.createElement('ul');
       page.instructions.forEach(function(instruction) {
         var item = document.createElement('li');
