@@ -1443,7 +1443,7 @@ body.view-control-buttons .viewControlButton {
 }
 
 #foregroundCanvas {
-  z-index: 12;
+  z-index: 10;
   height: 18%;
 }
 

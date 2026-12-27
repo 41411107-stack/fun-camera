@@ -2243,7 +2243,7 @@
     );
     var imageHeight = baseHeight * person.scale;
     var xLimit = frameRect.width / 2;
-    var minY = -20 - imageHeight / 2;
+    var minY = -20 - (baseHeight - imageHeight) / 2;
     var maxY = frameRect.height - 20 - imageHeight / 2;
     person.x = Math.max(-xLimit, Math.min(xLimit, person.x));
     person.y = Math.max(minY, Math.min(maxY, person.y));
